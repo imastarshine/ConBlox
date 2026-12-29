@@ -1,0 +1,15 @@
+bin/
+obj/
+dist/
+release/
+*.user
+*.suo
+*.zip
+*.db*
+*.log
+.cache/
+.vs/
+/*.png
+/PLAN.md
+/.env
+/.env.*

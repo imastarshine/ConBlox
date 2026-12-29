@@ -1,0 +1,90 @@
+# ConBlox 0.6.2 for Windows x64
+
+Extract the entire ZIP and run **ConBlox.exe**. The app lives in the notification area. It requires .NET 10 Desktop Runtime for Windows x64 and Microsoft Edge WebView2 Runtime.
+
+## Browser
+
+Use the plus button to open Roblox, or type a URL or search in the address bar. Middle-click a tab to close it. The history button lists pages from this session and can reopen a closed tab. Drag the empty title area to move the browser. The star saves bookmarks for the current game. Sign in directly on the Roblox website. WebView2 stores its own profile in %LOCALAPPDATA%\ConBlox\WebView.
+
+## Use the overlay
+
+- Press **Ctrl + Shift + Space** to open or dismiss the overlay. Press **Esc** or click the backdrop to return to the game. With no Player running, double-click the tray icon for a preview.
+- Open widgets from the bottom toolbar. Hover for names. Drag a title bar, resize from any edge or corner, or double-click the title to expand it.
+- The pin opens the **HUD editor** for that widget. The pencil directly edits its in-game appearance. Closing the menu panel leaves the HUD in place. Click the highlighted pin again to unpin.
+- Open the four-square icon to edit the entire HUD. **Widgets** toggles visibility. Drag a widget, use the arrow keys to nudge it or hold Alt while dragging to bypass snapping. Double-click or choose **Edit** for coordinates, size, colors, fields, background and opacity. Ctrl+Z and Ctrl+Y undo and redo. **Preview** hides editor controls until the next click. Drag the properties panel by its title. **Apply** keeps edits in the current layout. **Done** saves the layout and exits the overlay, including changes in the open properties panel. **Save to menu** saves and returns to the overlay. **Cancel** in the panel reverts that panel's edits. **Cancel** on the editor toolbar discards the entire edit. Esc closes properties or preview first, then cancels the editor.
+- Without a selected game, HUD edits become defaults for new games. HUD positions use the available travel distance along each axis. A widget at the right edge stays there when the game resizes.
+- The tray menu provides **Roblox settings**, **Overlay settings** and **Quit**.
+
+| Shortcut | Action |
+|---|---|
+| Ctrl + K | Commands while the overlay is open |
+| Ctrl + Shift + Space | Toggle overlay |
+| Ctrl + Shift + F7 | Toggle pinned widgets |
+| Ctrl + Shift + F8 | Select a translation area |
+| Ctrl + Shift + F9 | Start a run or record a split |
+| Ctrl + Shift + F10 | Pause or resume a run |
+
+## Customize
+
+Open the gear icon. **Appearance** follows Windows app mode and accent color. Choose **Desktop** to use your current Windows wallpaper or **Choose image** to import a local picture. ConBlox saves a resized copy in its data folder. **Remove** clears that copy without changing the original. The wallpaper only appears when the overlay is open.
+
+**Header** lets you type your own text or insert live fields into the top left, subtitle and top right. Clear any line to hide it. **Widgets** controls which game statistics and toolbar buttons are visible. The **Widgets** tab also controls density, toolbar alignment and icon size. Right-click a toolbar icon to move it. **Keybinds** lets you assign actions, clear bindings with Backspace, check conflicts and scope shortcuts to the game. **Themes** saves named palettes and imports or exports JSON.
+ 
+Use **Commands** to find session history, notifications, HUD editing and speedrun controls. In **Speedrun**, enter checkpoint names separated by commas. Start, then split at each checkpoint. The final split records a finish and updates the personal best for this game and route. The speedrun HUD shows elapsed time, the current stage and the delta to the previous best.
+
+In **Performance**, click the pencil to select Inline, Compact or Debug and customize the template. FPS comes from Intel PresentMon. If Windows denies ETW access, use **Enable ETW** with Roblox running to request elevation for PresentMon only. Never run the whole overlay as administrator. Unsupported readings show a dash.
+
+## Roblox
+
+Enter a Roblox game link or numeric Place ID under **Game**. **Auto-detection** in the Game widget uses only join and disconnect events, game identifiers and join time from the active desktop Player log.
+
+**Connect Roblox Player:** sign in to the desktop Roblox client, open **Profile**, choose **Roblox Player (local session)** and click **Connect / refresh**. ConBlox reads `%LOCALAPPDATA%\Roblox\LocalStorage\RobloxCookies.dat` using Windows data protection for the current Windows user. The session credential is never saved in ConBlox preferences, data cache, reports or logs, and is sent only to Roblox over HTTPS. The embedded browser receives the same credential as a Secure, HttpOnly session cookie, so Roblox opens already signed in. The imported cookie is removed on disconnect, account changes and normal app shutdown. Switching accounts, logging out, a missing session file or an expired session clears account data and notification baselines. Disable profile sync to stop authenticated requests and clear the in-memory credential.
+
+**ConBlox Browser** remains an alternative source in Profile if you prefer a separate browser login. Sign in on Roblox inside Browser and connect that source. While Player is the selected source, Browser follows the connected Player account. Public profile search does not change the connected account.
+
+**Friends** shows avatars, display names, usernames, online status and the current game when Roblox shares it. Search or filter All / Online / Favorites / In game. Compact rows show the name and current activity; hover for the username and full text. The profile button beside Refresh opens connection settings. The two notification switches have extra spacing. Favorites belong to the connected account. The profile button opens Roblox, where joining is available if the friend allows it. **Game notifications** and **Online notifications** can be toggled separately. The global Friends switch is in the notification inbox (bell).
+
+Friend status refreshes every 30 seconds while notifications are enabled or the Friends widget is visible/pinned; the full paginated friend list refreshes every five minutes. Minimal two-line notifications show the friend’s avatar, name and game in a separate ConBlox window above the game, including with the overlay closed. The window stays on top, never activates, ignores clicks and does not use Windows notification banners. The default corner is bottom right; choose any of the four corners under the bell → Popup position. Cards dismiss automatically after a few seconds. There are no extra category labels on the card. If an avatar arrives late, the visible card updates from the shared image cache. Multiple notifications queue instead of replacing each other. The first snapshot, reconnects and error recovery establish a quiet baseline. Moving between places within the same game does not create another game notification. Hidden activity is shown without inventing a game title. Roblox privacy settings and API availability determine what can be displayed.
+
+The signed-in account also supplies badge ownership when Roblox permits access. Stars track goals independently of earned badges. Missing and remaining counts require a successful check; unverified results are marked unknown. Visible/pinned badges refresh every five minutes. Local charts contain only recorded samples.
+
+### Shared API and cache
+
+All modules use `Api.Fetch` or `AccountGet`, which go through the shared `ApiData` memory cache. One transport limits concurrent HTTP requests, applies timeouts and host-wide Retry-After, and refuses credential-bearing redirects. Identical concurrent requests share one task. Cache lifetimes depend on the resource: presence 25 seconds, servers 20 seconds, game data 45 seconds, users/friends/badges five minutes, thumbnails and Place-to-Universe lookup six hours. The cache holds up to 2,048 entries. Session-scoped data and pending replies are invalidated on disconnect or account changes; failed requests do not replace successful data.
+
+`ApiData.TryGet` reads a snapshot and its timestamp without networking. `ApiData.Subscribe` returns a disposable subscription for data-change events; `Api.Subscribe` is the public-API convenience wrapper. `ApiData.Schedule` registers refresh cycles; the single app heartbeat calls `ApiData.Tick`. The game card subscribes to its shared game entry. Widgets use the same cached responses and do not create their own HTTP clients.
+
+Open the wrench to edit supported values in %LOCALAPPDATA%\Roblox\GlobalBasicSettings_13.xml. Search by label or XML key. Hover for the original key. Undo individual edits using the arrow next to a changed field.
+
+**Save** works while Player is closed. **Apply and restart** asks for confirmation, requests a regular shutdown, waits for Player to close and merges only edited fields into the latest file. It saves a backup next to the XML before replacing it. The **Launcher** tab offers Windows, Bloxstrap and Corestrap launch options and restore from backup. Rejoining the same server is not guaranteed. Backups may contain personal settings.
+
+## Privacy and limitations
+
+Local data is under %LOCALAPPDATA%\ConBlox. Notes and templates belong to the user. Game titles, web content, some Windows dialogs and existing notes may use their original languages. Translation uses local Windows OCR and sends only the selected text to MyMemory after opt-in. Screenshots are held in memory.
+
+Use windowed or borderless Roblox Player. Exclusive fullscreen, Shift Lock, live ETW readings, game restarts and OCR depend on the Windows environment and require testing in a real session.
+
+## Build and test
+
+~~~powershell
+dotnet restore ConBlox.csproj -r win-x64
+dotnet publish ConBlox.csproj -c Release -r win-x64 --no-restore --self-contained false -o dist/ConBlox
+~~~
+
+ConBlox.exe --test uses an isolated profile, a temporary settings copy if available and a mock target window. Add --online to exercise public Roblox APIs and WebView2. Check test.log and the PNG previews in the working directory.
+
+[PresentMon 2.6.1](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1) is included with its license in tools/PresentMon.LICENSE.txt.
+
+
+Additional checks:
+
+~~~powershell
+ConBlox.exe --data-test
+ConBlox.exe --check-player-session
+~~~
+
+`--data-test` checks cache coalescing, TTL, invalidation of pending replies, subscriptions, scheduling, friend transitions, pagination and a synthetic Windows-protected session fixture. `--check-player-session` performs a read-only authenticated identity/friends/presence check using the Player session. Reports are `data-test.log` and `session-check.log`; the session report contains only success/failure and counts.
+
+Add `--player-online` to `--test --online` to verify that an isolated WebView2 profile authenticates as the same Player account, with a Secure/HttpOnly session cookie. The imported cookie is removed after this test.
+
+`ConBlox.exe --connect-player` enables Player sync and opens the overlay. The app version is shown in Profile, the window title and the tray tooltip.
