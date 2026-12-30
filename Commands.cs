@@ -119,7 +119,7 @@ partial class Shell
         if (k == Key.Escape)
         {
             e.Handled = true;
-            if (popup.IsVisible) { KeepProperties(); ClosePopup(); } else if (cleanPreview) { cleanPreview = false; SyncHud(); } else if (designing) FinishHud(false); else Collapse();
+            if (popup.IsVisible) { if (ApplyProperties()) ClosePopup(); } else if (cleanPreview) { cleanPreview = false; SyncHud(); } else if (designing) FinishHud(false); else Collapse();
             return;
         }
         if (k == Key.K && Keyboard.Modifiers == ModifierKeys.Control) { e.Handled = true; Palette(); return; }

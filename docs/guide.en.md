@@ -1,10 +1,18 @@
-# ConBlox 0.7.0 for Windows x64
+# ConBlox 0.7.1 for Windows x64
 
 Extract the entire ZIP and run **ConBlox.exe**. The app lives in the notification area. It requires .NET 10 Desktop Runtime for Windows x64 and Microsoft Edge WebView2 Runtime.
 
 ## Browser
 
 Use the plus button to open Roblox, or type a URL or search in the address bar. Middle-click a tab to close it. The history button lists pages from this session and can reopen a closed tab. Drag the empty title area to move the browser. The star saves bookmarks for the current game. Sign in directly on the Roblox website. WebView2 stores its own profile in %LOCALAPPDATA%\ConBlox\WebView.
+
+## Browser HUD URL
+
+Open the HUD editor, select Browser and click Edit (or its pencil button). **HUD page URL** accepts HTTP and HTTPS addresses; a bare domain is normalized to HTTPS. **Open page** previews or reloads the URL without leaving the editor. **Use current tab** takes the active normal browser tab's address.
+
+**Apply**, closing the properties panel, **Done**, and **Save to menu** commit the pending valid URL with the layout. A game inherits the global HUD URL until it has its own saved layout. A fixed URL uses a separate WebView2 page with the same browser profile; switching or closing normal browser tabs does not change it. Leave the field empty to follow the active tab. Property Cancel, HUD Cancel, undo and redo restore the URL with the rest of the layout. Older layouts without a URL keep active-tab mode.
+
+The HUD remains click-through in game. Change the address in the editor or use the normal browser for interactive browsing. Script/file URLs and addresses containing a username or password are rejected. Resetting positions and styles preserves the URL; Reset in the Browser properties panel restores the widget default.
 
 ## Use the overlay
 

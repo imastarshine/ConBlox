@@ -23,7 +23,7 @@ partial class Shell
     void RemovePlayerBrowserSession()
     {
         if (!playerCookieInBrowser) return;
-        var core = accountView.CoreWebView2 ?? tabs.Select(t => t.CoreWebView2).FirstOrDefault(c => c != null);
+        var core = accountView.CoreWebView2 ?? BrowserViews().Select(t => t.CoreWebView2).FirstOrDefault(c => c != null);
         core?.CookieManager.DeleteCookiesWithDomainAndPath(".ROBLOSECURITY", ".roblox.com", "/");
         playerCookieInBrowser = false;
     }
@@ -145,7 +145,7 @@ partial class Shell
                     await accountView.EnsureCoreWebView2Async();
                     if (token != authRevision || quitting) return;
                     ApplyPlayerBrowserSession(accountView.CoreWebView2);
-                    foreach (var view in tabs)
+                    foreach (var view in BrowserViews())
                         if (view.CoreWebView2 is { } browser && Uri.TryCreate(browser.Source, UriKind.Absolute, out var address) && PlayerSession.Allowed(address)) browser.Reload();
                 }
                 catch (Exception e) { webState.Text = "Browser sign-in: " + Error(e); }

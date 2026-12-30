@@ -28,13 +28,13 @@ partial class Shell
     bool ApplyProperties()
     {
         if (propertiesTarget == null) return true;
-        if (validateProperties?.Invoke() == false) return false;
-        KeepProperties(); return true;
+        return KeepProperties();
     }
-    void KeepProperties()
+    bool KeepProperties()
     {
-        if (propertiesTarget == null) return;
-        cancelPopup = null; ClosePopup();
+        if (propertiesTarget == null) return true;
+        if (validateProperties?.Invoke() == false) return false;
+        cancelPopup = null; ClosePopup(); return true;
     }
     void ClosePopup()
     {
@@ -44,7 +44,7 @@ partial class Shell
     }
     void ShowPopup(string title, FrameworkElement content, double width = 465, Action? cancel = null)
     {
-        KeepProperties(); ClosePopup(); popup.HorizontalAlignment = HorizontalAlignment.Center; cancelPopup = cancel; popup.Width = width;
+        if (!KeepProperties()) return; ClosePopup(); popup.HorizontalAlignment = HorizontalAlignment.Center; cancelPopup = cancel; popup.Width = width;
         var heading = new Grid(); heading.Children.Add(T(title, 16, Ink, true));
         if (cancel != null)
         {
@@ -52,14 +52,14 @@ partial class Shell
             drag.DragDelta += (_, e) => { var p = popup.TranslatePoint(new Point(), stage); MoveProperties(p.X + e.HorizontalChange, p.Y + e.VerticalChange); };
             heading.Children.Add(drag);
         }
-        var bar = Top(IconButton("\uE8BB", cancel == null ? "Close" : "Keep changes and close", () => { KeepProperties(); ClosePopup(); }), heading, Dock.Right); bar.Margin = new(0, 0, 0, 8);
+        var bar = Top(IconButton("\uE8BB", cancel == null ? "Close" : "Keep changes and close", () => { if (ApplyProperties()) ClosePopup(); }), heading, Dock.Right); bar.Margin = new(0, 0, 0, 8);
         var scroll = Scroll(content); scroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         popup.Child = Top(bar, scroll); popup.Visibility = Visibility.Visible;
     }
     static bool Hex(string value) => Regex.IsMatch(value, @"^#[0-9a-fA-F]{6}$");
     void HudProperties(Tile t)
     {
-        if (propertiesTarget == t) return; KeepProperties(); ClosePopup(); StoreUndo();
+        if (propertiesTarget == t) return; if (!KeepProperties()) return; ClosePopup(); StoreUndo();
         var original = t.Spec;
         var template = Box(original.Text); template.AcceptsReturn = true; template.Height = 74; template.MaxLength = 1600; template.VerticalScrollBarVisibility = ScrollBarVisibility.Auto; template.VerticalContentAlignment = VerticalAlignment.Top;
         var x = Box("", 75); var y = Box("", 75); var w = Box("", 75); var h = Box("", 75);
@@ -120,15 +120,32 @@ partial class Shell
                 t.Spec = t.Spec with { Plot = v }; if (int.TryParse(h.Text, out int height)) h.Text = Math.Max(16, height + (v ? 30 : -30)).ToString(); Paint();
             })));
         }
-        if (t.Page == pages[5]) textTools.Visibility = Visibility.Collapsed;
-        var body = Col(Row(T("X"), x, T("Y"), y, T("W"), w, T("H"), h), textTools,
+        var browserTools = Col(); Func<bool>? applyBrowserPage = null;
+        if (t.Page == pages[5])
+        {
+            textTools.Visibility = Visibility.Collapsed;
+            var address = Box(original.Url ?? "", double.NaN, "HUD page URL"); address.MaxLength = 4096;
+            bool ApplyPage()
+            {
+                if (!TryHudUrl(address.Text, out var url)) { error.Text = "Enter an HTTP or HTTPS page URL without a username or password."; return false; }
+                error.Text = ""; t.Spec = t.Spec with { Url = url }; hudBrowserFailure = "";
+                EnsureBrowserHud(); SyncHud(); return true;
+            }
+            applyBrowserPage = ApplyPage;
+            Enter(address, ApplyPageButton);
+            void ApplyPageButton() { if (Update()) { hudBrowserRequested = ""; ApplyPage(); } }
+            browserTools.Children.Add(T("HUD page URL", 13, Ink, true)); browserTools.Children.Add(address);
+            browserTools.Children.Add(Row(Btn("Open page", ApplyPageButton, true), Btn("Use current tab", () => { address.Text = tab?.Source is Uri current && Allowed(current.AbsoluteUri) ? current.AbsoluteUri : HomeUrl; ApplyPageButton(); })));
+            browserTools.Children.Add(T("Saved with this HUD layout. Leave empty to follow the active browser tab. A fixed page stays independent of other tabs.", 12, Dim));
+        }
+        var body = Col(Row(T("X"), x, T("Y"), y, T("W"), w, T("H"), h), browserTools, textTools,
             Row(T("Fill"), fill, Check("Lock position", original.Locked, v => t.Spec = t.Spec with { Locked = v })),
             SliderRow("Background", original.Background, 0, 1, v => { t.Spec = t.Spec with { Background = v }; Paint(); }),
             SliderRow("Widget opacity", original.Alpha, .15, 1, v => { t.Spec = t.Spec with { Alpha = v }; Paint(); }),
             Row(Check("Snap to edges", snapping, v => { snapping = v; Save("snap", v); }), Btn("Bring to front", () => { t.Spec = t.Spec with { Layer = tiles.Max(s => s.Spec.Layer) + 1 }; Paint(); })), error,
-            Row(Btn("Apply", () => ApplyProperties(), true), Btn("Cancel", ClosePopup), Btn("Reset", () => { cancelPopup = null; ClosePopup(); t.Spec = t.Default; Paint(); })));
-        ShowPopup(t.Page.Name + " HUD", body, 490, () => { t.Spec = original; Paint(); });
-        propertiesTarget = t; syncNumbers = Numbers; validateProperties = () => error.Text.Length == 0;
+            Row(Btn("Apply", () => ApplyProperties(), true), Btn("Cancel", ClosePopup), Btn("Reset", () => { cancelPopup = null; ClosePopup(); t.Spec = t.Default; Paint(); if (t.Page == pages[5]) SyncHud(); })));
+        ShowPopup(t.Page.Name + " HUD", body, 490, () => { t.Spec = original; Paint(); if (t.Page == pages[5]) SyncHud(); });
+        propertiesTarget = t; syncNumbers = Numbers; validateProperties = () => Update() && (applyBrowserPage?.Invoke() ?? true);
         popupOffset.X = popupOffset.Y = 0; popup.RenderTransform = popupOffset;
         popup.HorizontalAlignment = Canvas.GetLeft(t.Host) < ActualWidth / 2 ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         ReserveHudBar();

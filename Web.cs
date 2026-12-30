@@ -32,7 +32,7 @@ partial class Shell
         tab = v; webHost.Child = v;
         urlBox.Text = v.Source?.AbsoluteUri ?? "";
         webState.Text = "";
-        ShowTabs(); NavigationState();
+        ShowTabs(); NavigationState(); SyncHud();
     }
     readonly Stack<string> closedTabs = new();
     readonly List<string> visited = new();
@@ -67,7 +67,7 @@ partial class Shell
             else
             {
                 if (tiles.Count > 5) tiles[5].Face.Child = null; tab = null; webHost.Child = null; urlBox.Clear(); webState.Text = "";
-                var pane = pages[5]; pane.Open = pane.Pinned = false; SaveState(pane); SyncPins();
+                var pane = pages[5]; pane.Open = false; if (!FixedBrowserHud) pane.Pinned = false; SaveState(pane); SyncPins();
             }
         }
         v.Dispose(); ShowTabs();

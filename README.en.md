@@ -4,7 +4,7 @@
 
 A Windows overlay for Roblox. Check friends, keep notes for a game, open a browser or pin performance stats without leaving the game.
 
-Current version: **0.7.0**, Windows x64.
+Current version: **0.7.1**, Windows x64.
 
 ![Friends widget with sample data](docs/screenshots/friends.png)
 
@@ -25,6 +25,12 @@ When a friend goes online or starts a game, a small ConBlox window appears above
 ![Notification preview](docs/screenshots/notification.png)
 
 Presence refreshes every 30 seconds while notifications are enabled or the Friends widget is visible/pinned; the full friends list refreshes every five minutes. Friend notifications last 5.5 seconds and queue when several arrive together. The first snapshot after connecting stays quiet. Activity details depend on Roblox privacy settings and API availability.
+
+## Browser HUD page
+
+Select Browser in the HUD editor and click the pencil or **Edit**. Enter a page in **HUD page URL** and click **Open page** to preview it. **Use current tab** copies the active browser tab's address.
+
+**Apply** keeps the change in the current edit; **Done** or **Save to menu** saves the layout. The URL belongs to that game's layout and stays independent of normal browser tabs. Without a selected game, it becomes the default. Leave it empty to follow the active tab. **Cancel** restores the previous page.
 
 ## Updates
 

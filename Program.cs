@@ -17,6 +17,7 @@ partial class Shell
         detection.IsChecked = false; detection.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
         Check(!logs, "disable detection");
         TestTimerHud();
+        TestBrowserHudProperties();
         Check(WindowStyle == WindowStyle.None && !ShowInTaskbar && AllowsTransparency, "overlay shell");
         Check(veil.Background is SolidColorBrush shade && shade.Color.A is > 0 and < 255, "alpha");
         void Check(bool ok, string s) { if (!ok) throw new Exception(s); }
@@ -94,6 +95,7 @@ partial class Shell
             Check(Math.Abs(pages[5].Frame.ActualWidth - webHost.ActualWidth - 2) < 2, "browser width");
             ActivateTab(first); ActivateTab(tabs[1]); CloseTab(tab!); Check(tab == first && tabs.Count == 1, "close active tab");
             OpenHud(pages[5]); await Task.Delay(250); Check(tiles[5].Face.Child == tab, "browser HUD"); FinishHud(false); Check(webHost.Child == tab, "browser restore");
+            await TestBrowserHudNavigation();
             allowSync = true; usePlayerSession = false;
             var user = await AccountGet("https://users.roblox.com/v1/users/1");
             Check(user.N("id") == 1, "browser read");
@@ -123,6 +125,7 @@ partial class Shell
         Select(pages[4]); RenderHud(); await Task.Delay(350); RenderHud(); await Preview("performance"); pages[4].Maximized = true; ArrangePanels(); RenderHud(); await Preview("hud"); pages[4].Open = false;
         OpenHud(pages[4]); tiles[4].Spec = tiles[4].Default; LayoutHud(); pages[0].Pinned = pages[8].Pinned = pages[2].Pinned = true; SyncHud(); RefreshHudText(); await Preview("layout");
         HudProperties(tiles[4]); await Preview("edit-hud"); ClosePopup(); FinishHud(false);
+        OpenHud(pages[5]); HudProperties(tiles[5]); HudTestUrl().Text = "https://www.roblox.com/home"; await Preview("browser-hud-settings"); ClosePopup(); FinishHud(false);
         OpenHud(pages[9]); Position(tiles[9], 14, 69, 260, 27, false); HudProperties(tiles[9]); MoveProperties(740, 50); await Preview("timer-hud"); ClosePopup(); FinishHud(false);
         Palette(); await Preview("commands"); ClosePopup(); Select(pages[3]); await Preview("account"); pages[3].Open = false;
         signedId = 999; rosterKnown = presenceFresh = true;
@@ -193,7 +196,7 @@ partial class Shell
 }
 class Program
 {
-    public static string Version => typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.7.0";
+    public static string Version => typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.7.1";
     [STAThread]
     static int Main(string[] args)
     {

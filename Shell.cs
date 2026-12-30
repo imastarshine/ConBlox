@@ -30,7 +30,7 @@ partial class Shell : Window
         FontFamily = new("Segoe UI Variable Text, Segoe UI"); FontSize = 14; Foreground = B(Ink);
         UseLayoutRounding = true; TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
         Content = stage;
-        stage.Children.Add(new Border { Child = accountView, Opacity = 0, IsHitTestVisible = false }); stage.Children.Add(wallpaper); stage.Children.Add(veil); stage.Children.Add(chrome); stage.Children.Add(surface);
+        stage.Children.Add(new Border { Child = accountView, Opacity = 0, IsHitTestVisible = false }); stage.Children.Add(hudBrowserParking); stage.Children.Add(wallpaper); stage.Children.Add(veil); stage.Children.Add(chrome); stage.Children.Add(surface);
         var dismiss = IconButton("\uE8BB", "Close overlay   Esc", Collapse);
         ((TextBlock)dismiss.Content).Foreground = Brushes.White;
         clock.Foreground = titleText.Foreground = Brushes.White; timeText.Foreground = Brushes.WhiteSmoke;
@@ -86,7 +86,7 @@ partial class Shell : Window
         new WindowInteropHelper(this).EnsureHandle();
         LoadLayout();
         if (testing) return;
-        if (pages[5].Pinned) EnsureTab(); Poll();
+        if (pages[5].Pinned) EnsureBrowserHud(); Poll();
         ApiData.Schedule("friends", TimeSpan.FromSeconds(30), () => allowSync && signedId > 0 &&
             (Read("notify:Friends", true) && (Read("friendNotify:games", true) || Read("friendNotify:online", true)) || pages[10].Pinned || pages[10].View.IsVisible), () => RefreshFriends());
         ApiData.Schedule("account", TimeSpan.FromSeconds(30), () => allowSync && usePlayerSession && signedId == 0 && !connecting, ConnectAccount);
@@ -209,6 +209,7 @@ partial class Shell : Window
     bool leavingOverlay;
     void Dismiss(bool focus)
     {
+        if (designing && focus && !ApplyProperties()) return;
         if (listening != null) { listening = null; Bind(); }
         leavingOverlay = true;
         try { if (designing) FinishHud(true); ClosePopup(); editing = false; }
@@ -222,11 +223,11 @@ partial class Shell : Window
         if (!editing) previous = Native.GetForegroundWindow();
         editingTarget = target;
         editing = true; hidden = false; SyncPins(); Activate(); Native.SetForegroundWindow(Native.Handle(this));
-        if (pages[5].Open || pages[5].Pinned) EnsureTab();
+        if (pages[5].Open) EnsureTab(); if (pages[5].Pinned) EnsureBrowserHud();
     }
     public void ExitApp()
     {
-        SaveSession(); if (designing) FinishHud(true); quitting = true; updateCancellation.Cancel(); githubUpdates.Dispose(); toastCancellation?.Cancel(); notificationQueue.Clear(); notificationWindow.Close(); ResetAccount(); playerSession.Dispose(); gameSubscription?.Dispose(); SaveNotes(); metrics.Dispose(); accountView.Dispose(); tray.Dispose(); foreach (var v in tabs) v.Dispose(); Application.Current.Shutdown();
+        SaveSession(); if (designing) FinishHud(true); quitting = true; updateCancellation.Cancel(); githubUpdates.Dispose(); toastCancellation?.Cancel(); notificationQueue.Clear(); notificationWindow.Close(); ResetAccount(); playerSession.Dispose(); gameSubscription?.Dispose(); SaveNotes(); metrics.Dispose(); accountView.Dispose(); tray.Dispose(); foreach (var v in BrowserViews()) v.Dispose(); Application.Current.Shutdown();
     }
     bool? lastEditing;
     nint editingTarget;

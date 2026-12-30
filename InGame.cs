@@ -2,7 +2,7 @@ using System.Windows.Controls.Primitives;
 
 partial class Shell
 {
-    record HudSpec(double X, double Y, double W, double H, string Text, int Font = 14, int Pad = 4, double Background = .75, string Color = "#FFFFFF", bool Locked = false, int Layer = 0, bool Mono = true, bool Shadow = false, string Fill = "#101010", double Alpha = 1, string Alignment = "Left", int WarnFps = 0, bool Plot = false, string Typeface = "");
+    record HudSpec(double X, double Y, double W, double H, string Text, int Font = 14, int Pad = 4, double Background = .75, string Color = "#FFFFFF", bool Locked = false, int Layer = 0, bool Mono = true, bool Shadow = false, string Fill = "#101010", double Alpha = 1, string Alignment = "Left", int WarnFps = 0, bool Plot = false, string Typeface = "", string Url = "");
     sealed class Tile(Pane p, HudSpec initial)
     {
         public Pane Page = p;
@@ -33,7 +33,7 @@ partial class Shell
     }
     void UndoHud(bool forward)
     {
-        KeepProperties(); var from = forward ? redoHud : undoHud; var to = forward ? undoHud : redoHud;
+        if (!KeepProperties()) return; var from = forward ? redoHud : undoHud; var to = forward ? undoHud : redoHud;
         if (from.TryPop(out var s)) { to.Push(SnapshotNow()); RestoreSnapshot(s); }
     }
     static void ResizeEdges(Grid grid, FrameworkElement box, Func<bool> enabled, Action<double, double, double, double> change, Action save, double minW, double minH, Action? begin = null)
@@ -111,7 +111,7 @@ partial class Shell
     }
     void Pick(Tile? t)
     {
-        if (propertiesTarget != null && propertiesTarget != t) KeepProperties();
+        if (propertiesTarget != null && propertiesTarget != t && !KeepProperties()) return;
         selected = t; selectedLabel.Text = t?.Page.Name ?? "Add a widget";
         foreach (var v in tiles) v.Outline.BorderBrush = B(v == t ? Mint : "#70FFFFFF");
     }
@@ -161,21 +161,21 @@ partial class Shell
             t.Spec = Read(HudKey(t, layoutId), Read(HudKey(t, 0), fallback));
             if (layoutId != 0 && Get(PosKey(t.Page) + ":pin") == "") t.Page.Pinned = Read($"overlay:0:{Slot(t.Page)}:pin", false);
         }
-        if (pages[5].Pinned && !testing) EnsureTab(); LayoutHud(); RefreshHudText();
+        if (pages[5].Pinned && !testing) EnsureBrowserHud(); LayoutHud(); RefreshHudText();
     }
     void OpenHud(Pane? pane)
     {
-        if (!editing) Restore(); KeepProperties(); ClosePopup();
+        if (!editing) Restore(); if (!KeepProperties()) return; ClosePopup();
         if (!designing) { beforeEdit = SnapshotNow(); undoHud.Clear(); redoHud.Clear(); }
         designing = true; cleanPreview = false; stage.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
         if (pane != null) pane.Pinned = true;
         Pick(pane == null ? tiles.FirstOrDefault(t => t.Page.Pinned) : tiles.First(t => t.Page == pane));
-        if (pages[5].Pinned) EnsureTab();
+        if (pages[5].Pinned) EnsureBrowserHud();
         LayoutHud(); RefreshHudText(); SyncPins();
     }
     void FinishHud(bool save)
     {
-        if (!designing) return; if (save) KeepProperties(); ClosePopup();
+        if (!designing) return; if (save && !KeepProperties()) return; ClosePopup();
         if (save) WriteBatch(() =>
         {
             foreach (var t in tiles) { Save(HudKey(t, layoutId), t.Spec); Save(PosKey(t.Page) + ":pin", t.Page.Pinned); }
@@ -196,11 +196,7 @@ partial class Shell
             t.Handles.Visibility = t.Outline.Visibility = hudBar.Visibility;
             t.Face.IsHitTestVisible = false;
         }
-        if (tiles.Count > 5 && tab != null)
-        {
-            var dest = view && pages[5].Pinned ? tiles[5].Face : webHost;
-            if (dest.Child != tab) { webHost.Child = null; tiles[5].Face.Child = null; dest.Child = tab; }
-        }
+        SyncBrowserHud(view);
     }
     void LayoutProfiles()
     {
@@ -213,7 +209,7 @@ partial class Shell
             if (MessageBox.Show("Replace the global layout with this layout?", "ConBlox", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
             foreach (var t in tiles) { Save(HudKey(t, 0), t.Spec); Save($"overlay:0:{Slot(t.Page)}:pin", t.Page.Pinned); }
         });
-        Item("Reset positions and styles", () => { StoreUndo(); foreach (var t in tiles) t.Spec = t.Default; LayoutHud(); RefreshHudText(); });
+        Item("Reset positions and styles", () => { StoreUndo(); foreach (var t in tiles) t.Spec = t.Default with { Url = t.Spec.Url }; LayoutHud(); RefreshHudText(); });
         menu.IsOpen = true;
     }
     void ChooseTiles()
@@ -223,7 +219,7 @@ partial class Shell
         foreach (var t in tiles)
         {
             var item = new MenuItem { Header = t.Page.Name, IsChecked = t.Page.Pinned };
-            item.Click += (_, _) => { StoreUndo(); t.Page.Pinned = !t.Page.Pinned; if (t.Page.Pinned && t.Page == pages[5]) EnsureTab(); Pick(t.Page.Pinned ? t : tiles.FirstOrDefault(v => v.Page.Pinned)); SyncHud(); };
+            item.Click += (_, _) => { StoreUndo(); t.Page.Pinned = !t.Page.Pinned; if (t.Page.Pinned && t.Page == pages[5]) EnsureBrowserHud(); Pick(t.Page.Pinned ? t : tiles.FirstOrDefault(v => v.Page.Pinned)); SyncHud(); };
             menu.Items.Add(item);
         }
         menu.IsOpen = true;
