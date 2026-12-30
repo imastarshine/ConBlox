@@ -53,12 +53,22 @@ partial class Shell
             core.NavigationStarting += (_, e) => { if (!Allowed(e.Uri)) e.Cancel = true; };
             EnsureBrowserHud(); SyncHud();
         }
-        catch (Exception e) { if (!quitting) { hudBrowserFailure = "HUD page: " + Error(e); SyncHud(); } }
-        finally { hudBrowserInitializing = false; }
+        catch (Exception e) { if (!quitting && view == hudBrowser) { hudBrowserFailure = "HUD page: " + Error(e); SyncHud(); } }
+        finally { if (view == hudBrowser) hudBrowserInitializing = false; }
+    }
+    void ReleaseHudBrowser()
+    {
+        var view = hudBrowser; hudBrowser = null; hudBrowserInitializing = false;
+        hudBrowserRequested = hudBrowserFailure = hudBrowserAttempted = "";
+        if (view == null) return;
+        if (tiles[5].Face.Child == view) tiles[5].Face.Child = null;
+        if (hudBrowserParking.Child == view) hudBrowserParking.Child = null;
+        view.Dispose();
     }
     void SyncBrowserHud(bool view)
     {
         if (tiles.Count <= 5) return;
+        if (!pages[5].Pinned && hudBrowser != null) ReleaseHudBrowser();
         var face = tiles[5].Face; bool showHud = view && pages[5].Pinned;
         if (showHud) EnsureBrowserHud();
         UIElement? content = showHud ? FixedBrowserHud ? hudBrowserFailure == "" ? hudBrowser ?? (UIElement)hudBrowserMessage : hudBrowserMessage : tab : null;

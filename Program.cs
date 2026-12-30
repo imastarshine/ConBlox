@@ -18,6 +18,7 @@ partial class Shell
         Check(!logs, "disable detection");
         TestTimerHud();
         TestBrowserHudProperties();
+        TestHudRemoval();
         Check(WindowStyle == WindowStyle.None && !ShowInTaskbar && AllowsTransparency, "overlay shell");
         Check(veil.Background is SolidColorBrush shade && shade.Color.A is > 0 and < 255, "alpha");
         void Check(bool ok, string s) { if (!ok) throw new Exception(s); }
@@ -196,7 +197,7 @@ partial class Shell
 }
 class Program
 {
-    public static string Version => typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.7.1";
+    public static string Version => typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.7.2";
     [STAThread]
     static int Main(string[] args)
     {

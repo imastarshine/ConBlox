@@ -143,7 +143,7 @@ partial class Shell
             SliderRow("Background", original.Background, 0, 1, v => { t.Spec = t.Spec with { Background = v }; Paint(); }),
             SliderRow("Widget opacity", original.Alpha, .15, 1, v => { t.Spec = t.Spec with { Alpha = v }; Paint(); }),
             Row(Check("Snap to edges", snapping, v => { snapping = v; Save("snap", v); }), Btn("Bring to front", () => { t.Spec = t.Spec with { Layer = tiles.Max(s => s.Spec.Layer) + 1 }; Paint(); })), error,
-            Row(Btn("Apply", () => ApplyProperties(), true), Btn("Cancel", ClosePopup), Btn("Reset", () => { cancelPopup = null; ClosePopup(); t.Spec = t.Default; Paint(); if (t.Page == pages[5]) SyncHud(); })));
+            Row(Btn("Apply", () => ApplyProperties(), true), Btn("Cancel", ClosePopup), Btn("Reset", () => { cancelPopup = null; ClosePopup(); t.Spec = t.Default; Paint(); if (t.Page == pages[5]) SyncHud(); }), Btn("Remove from HUD", () => RemoveHudTile(t))));
         ShowPopup(t.Page.Name + " HUD", body, 490, () => { t.Spec = original; Paint(); if (t.Page == pages[5]) SyncHud(); });
         propertiesTarget = t; syncNumbers = Numbers; validateProperties = () => Update() && (applyBrowserPage?.Invoke() ?? true);
         popupOffset.X = popupOffset.Y = 0; popup.RenderTransform = popupOffset;

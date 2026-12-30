@@ -126,6 +126,8 @@ partial class Shell
         if (popup.IsVisible) return;
         if (designing)
         {
+            if (k == Key.Delete && Keyboard.Modifiers == ModifierKeys.None && selected is { } removed && Keyboard.FocusedElement is not System.Windows.Controls.Primitives.TextBoxBase)
+            { RemoveHudTile(removed); e.Handled = true; return; }
             if (Keyboard.Modifiers == ModifierKeys.Control && k is Key.Z or Key.Y) { UndoHud(k == Key.Y); e.Handled = true; }
             if (selected is { } t && !t.Spec.Locked && k is Key.Left or Key.Right or Key.Up or Key.Down)
             {

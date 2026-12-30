@@ -1,4 +1,4 @@
-# ConBlox 0.7.1 for Windows x64
+# ConBlox 0.7.2 for Windows x64
 
 Extract the entire ZIP and run **ConBlox.exe**. The app lives in the notification area. It requires .NET 10 Desktop Runtime for Windows x64 and Microsoft Edge WebView2 Runtime.
 
@@ -13,6 +13,12 @@ Open the HUD editor, select Browser and click Edit (or its pencil button). **HUD
 **Apply**, closing the properties panel, **Done**, and **Save to menu** commit the pending valid URL with the layout. A game inherits the global HUD URL until it has its own saved layout. A fixed URL uses a separate WebView2 page with the same browser profile; switching or closing normal browser tabs does not change it. Leave the field empty to follow the active tab. Property Cancel, HUD Cancel, undo and redo restore the URL with the rest of the layout. Older layouts without a URL keep active-tab mode.
 
 The HUD remains click-through in game. Change the address in the editor or use the normal browser for interactive browsing. Script/file URLs and addresses containing a username or password are rejected. Resetting positions and styles preserves the URL; Reset in the Browser properties panel restores the widget default.
+
+## HUD widget actions
+
+In the HUD editor, **Remove** on the bottom toolbar or **Delete** unpins the selected widget. Right-click a widget for Edit, Remove from HUD, Lock position and Bring to front. Double-click any part of the widget to open its properties. The properties panel also includes Remove from HUD.
+
+Removal retains the saved widget configuration. Undo restores the widget and selection; redo removes it again. Save the layout with Done or Save to menu, or cancel the whole edit to discard removal. Delete is ignored by widget removal while a properties panel is open or a text field has focus. In-game HUD widgets stay click-through.
 
 ## Use the overlay
 

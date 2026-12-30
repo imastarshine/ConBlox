@@ -7,7 +7,7 @@ partial class Shell
     {
         public Pane Page = p;
         public HudSpec Default = initial, Spec = initial;
-        public Grid Host = new();
+        public Grid Host = new() { Focusable = true };
         public Border Face = new() { ClipToBounds = true, CornerRadius = new(3) };
         public TextBlock Label = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         public System.Windows.Shapes.Polyline Line = new() { Stroke = B(Mint), StrokeThickness = 1.5, Height = 30, VerticalAlignment = VerticalAlignment.Bottom, ClipToBounds = true };
@@ -18,18 +18,19 @@ partial class Shell
     readonly Canvas hudLayer = new();
     readonly Border hudBar = new() { VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new(6, 10, 6, 10), Background = B("#202329"), CornerRadius = new(8), Padding = new(8) };
     readonly TextBlock selectedLabel = T("", 14, Ink, true);
+    Button? removeHudButton;
     bool designing, cleanPreview;
     bool snapping = Read("snap", true);
     Tile? selected;
-    record Snapshot(HudSpec[] Values, bool[] Pins);
+    record Snapshot(HudSpec[] Values, bool[] Pins, int Selection);
     Snapshot? beforeEdit;
     readonly Stack<Snapshot> undoHud = new(), redoHud = new();
-    Snapshot SnapshotNow() => new(tiles.Select(t => t.Spec).ToArray(), tiles.Select(t => t.Page.Pinned).ToArray());
+    Snapshot SnapshotNow() => new(tiles.Select(t => t.Spec).ToArray(), tiles.Select(t => t.Page.Pinned).ToArray(), selected == null ? -1 : tiles.IndexOf(selected));
     void StoreUndo() { undoHud.Push(SnapshotNow()); redoHud.Clear(); }
     void RestoreSnapshot(Snapshot s)
     {
         for (int i = 0; i < tiles.Count; i++) { tiles[i].Spec = s.Values[i]; tiles[i].Page.Pinned = s.Pins[i]; }
-        Pick(tiles.FirstOrDefault(t => t.Page.Pinned)); LayoutHud(); SyncHud();
+        Pick(s.Selection >= 0 && s.Selection < tiles.Count && tiles[s.Selection].Page.Pinned ? tiles[s.Selection] : tiles.FirstOrDefault(t => t.Page.Pinned)); LayoutHud(); SyncHud();
     }
     void UndoHud(bool forward)
     {
@@ -89,12 +90,29 @@ partial class Shell
             t.Host.Children.Add(t.Face); t.Host.Children.Add(t.Outline); t.Host.Children.Add(t.Handles);
             var move = new Thumb { Background = Brushes.Transparent, Opacity = 0, Cursor = Cursors.SizeAll }; t.Handles.Children.Add(move);
             t.Handles.PreviewMouseDown += (_, _) => Pick(t);
-            move.MouseDoubleClick += (_, _) => HudProperties(t);
+            t.Host.PreviewMouseLeftButtonDown += (_, e) =>
+            {
+                if (!designing || cleanPreview || e.ClickCount != 2) return;
+                Pick(t); if (selected == t) HudProperties(t); e.Handled = true;
+            };
+            var menu = new ContextMenu();
+            var edit = new MenuItem { Header = "Edit…", InputGestureText = "Double-click" }; edit.Click += (_, _) => { Pick(t); if (selected == t) HudProperties(t); };
+            var remove = new MenuItem { Header = "Remove from HUD", InputGestureText = "Delete" }; remove.Click += (_, _) => RemoveHudTile(t);
+            var locked = new MenuItem { Header = "Lock position", IsCheckable = true }; locked.Click += (_, _) => { StoreUndo(); t.Spec = t.Spec with { Locked = locked.IsChecked }; };
+            var front = new MenuItem { Header = "Bring to front" }; front.Click += (_, _) => { StoreUndo(); t.Spec = t.Spec with { Layer = tiles.Max(v => v.Spec.Layer) + 1 }; PlaceTile(t); };
+            menu.Items.Add(edit); menu.Items.Add(remove); menu.Items.Add(new Separator()); menu.Items.Add(locked); menu.Items.Add(front);
+            t.Host.ContextMenu = menu;
+            t.Host.ContextMenuOpening += (_, e) =>
+            {
+                if (!designing || cleanPreview || !t.Page.Pinned) { e.Handled = true; return; }
+                Pick(t); if (selected != t) { e.Handled = true; return; } locked.IsChecked = t.Spec.Locked;
+            };
             move.DragStarted += (_, _) => StoreUndo();
             move.DragDelta += (_, e) => { if (!t.Spec.Locked) Position(t, Canvas.GetLeft(t.Host) + e.HorizontalChange, Canvas.GetTop(t.Host) + e.VerticalChange, t.Host.Width, t.Host.Height, true); };
             ResizeEdges(t.Handles, t.Host, () => !t.Spec.Locked, (x, y, w, h) => Position(t, x, y, w, h, false), () => { }, 36, 16, StoreUndo);
         }
-        var buttons = Row(Btn("Widgets", ChooseTiles), IconButton("\uE8B7", "Layout profiles", LayoutProfiles), selectedLabel, Btn("Edit", () => { if (selected != null) HudProperties(selected); }),
+        removeHudButton = Btn("Remove", () => { if (selected != null) RemoveHudTile(selected); }); removeHudButton.IsEnabled = false; removeHudButton.ToolTip = "Remove selected widget from HUD · Delete · Ctrl+Z to undo";
+        var buttons = Row(Btn("Widgets", ChooseTiles), IconButton("\uE8B7", "Layout profiles", LayoutProfiles), selectedLabel, Btn("Edit", () => { if (selected != null) HudProperties(selected); }), removeHudButton,
             IconButton("\uE7A7", "Undo", () => UndoHud(false)), IconButton("\uE7A6", "Redo", () => UndoHud(true)),
             IconButton("\uE74B", "Move toolbar", () => { hudBar.VerticalAlignment = hudBar.VerticalAlignment == VerticalAlignment.Top ? VerticalAlignment.Bottom : VerticalAlignment.Top; ReserveHudBar(); }),
             Btn("Preview", () => { if (!ApplyProperties()) return; cleanPreview = true; SyncHud(); }), Btn("Cancel", () => FinishHud(false)), Btn("Save to menu", () => { if (ApplyProperties()) FinishHud(true); }), Btn("Done  (Save & exit)", () => { if (ApplyProperties()) Collapse(); }, true));
@@ -113,7 +131,17 @@ partial class Shell
     {
         if (propertiesTarget != null && propertiesTarget != t && !KeepProperties()) return;
         selected = t; selectedLabel.Text = t?.Page.Name ?? "Add a widget";
+        if (removeHudButton != null) removeHudButton.IsEnabled = t != null;
+        if (designing && !popup.IsVisible) t?.Host.Focus();
         foreach (var v in tiles) v.Outline.BorderBrush = B(v == t ? Mint : "#70FFFFFF");
+    }
+    void RemoveHudTile(Tile t)
+    {
+        if (!designing || !t.Page.Pinned) return;
+        if (propertiesTarget == t) ClosePopup();
+        else if (!ApplyProperties()) return;
+        StoreUndo(); if (t.Host.ContextMenu != null) t.Host.ContextMenu.IsOpen = false;
+        t.Page.Pinned = false; Pick(tiles.FirstOrDefault(v => v.Page.Pinned)); SyncHud();
     }
     void Position(Tile t, double x, double y, double w, double h, bool snap)
     {
