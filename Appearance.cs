@@ -159,6 +159,6 @@ partial class Shell
         var controls = Col(
             KeySettings(), Rule(),
             Row(Btn("Data folder", () => Process.Start(new ProcessStartInfo(Home) { UseShellExecute = true })), Btn("Quit", ExitApp)));
-        return Sections([("Appearance", Scroll(appearance)), ("Header", Scroll(header)), ("Widgets", Scroll(gamePage)), ("Keybinds", Scroll(controls)), ("Themes", Scroll(Themes()))]);
+        return Sections([("Appearance", Scroll(appearance)), ("Header", Scroll(header)), ("Widgets", Scroll(gamePage)), ("Keybinds", Scroll(controls)), ("Themes", Scroll(Themes())), ("Updates", Scroll(UpdatesView()))]);
     }
 }

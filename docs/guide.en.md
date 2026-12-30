@@ -1,4 +1,4 @@
-# ConBlox 0.6.2 for Windows x64
+# ConBlox 0.7.0 for Windows x64
 
 Extract the entire ZIP and run **ConBlox.exe**. The app lives in the notification area. It requires .NET 10 Desktop Runtime for Windows x64 and Microsoft Edge WebView2 Runtime.
 
@@ -50,7 +50,7 @@ The signed-in account also supplies badge ownership when Roblox permits access. 
 
 ### Shared API and cache
 
-All modules use `Api.Fetch` or `AccountGet`, which go through the shared `ApiData` memory cache. One transport limits concurrent HTTP requests, applies timeouts and host-wide Retry-After, and refuses credential-bearing redirects. Identical concurrent requests share one task. Cache lifetimes depend on the resource: presence 25 seconds, servers 20 seconds, game data 45 seconds, users/friends/badges five minutes, thumbnails and Place-to-Universe lookup six hours. The cache holds up to 2,048 entries. Session-scoped data and pending replies are invalidated on disconnect or account changes; failed requests do not replace successful data.
+Roblox modules use `Api.Fetch` or `AccountGet`, which go through the shared `ApiData` memory cache. The Roblox transport limits concurrent HTTP requests, applies timeouts and host-wide Retry-After, and refuses credential-bearing redirects. GitHub update checks share `ApiData` but use a separate transport restricted to the release API; credentials never follow CDN redirects. Identical concurrent requests share one task. Cache lifetimes depend on the resource: presence 25 seconds, servers 20 seconds, game data 45 seconds, users/friends/badges five minutes, thumbnails and Place-to-Universe lookup six hours. The cache holds up to 2,048 entries. Session-scoped data and pending replies are invalidated on disconnect or account changes; failed requests do not replace successful data.
 
 `ApiData.TryGet` reads a snapshot and its timestamp without networking. `ApiData.Subscribe` returns a disposable subscription for data-change events; `Api.Subscribe` is the public-API convenience wrapper. `ApiData.Schedule` registers refresh cycles; the single app heartbeat calls `ApiData.Tick`. The game card subscribes to its shared game entry. Widgets use the same cached responses and do not create their own HTTP clients.
 
@@ -63,6 +63,16 @@ Open the wrench to edit supported values in %LOCALAPPDATA%\Roblox\GlobalBasicSet
 Local data is under %LOCALAPPDATA%\ConBlox. Notes and templates belong to the user. Game titles, web content, some Windows dialogs and existing notes may use their original languages. Translation uses local Windows OCR and sends only the selected text to MyMemory after opt-in. Screenshots are held in memory.
 
 Use windowed or borderless Roblox Player. Exclusive fullscreen, Shift Lock, live ETW readings, game restarts and OCR depend on the Windows environment and require testing in a real session.
+
+## Updates
+
+Open **Overlay → Updates** or **Updates** in the tray menu. Automatic checks run at startup and every six hours. A newer stable Windows x64 release enables **Download & restart**; checks do not install anything on their own. Draft and prerelease versions are ignored.
+
+For private releases, enable **Use saved GitHub sign-in for private releases**. This option is off by default and uses an existing Git / Git Credential Manager credential without prompting or persisting a token. An inaccessible repository, no published release or a network error skips the background check quietly. **Check now** refreshes metadata manually.
+
+Downloads require a GitHub SHA-256 digest and matching application version. Only the expected release asset is accepted. Archives are size-limited; traversal paths, links, duplicate Windows filenames and recognized user-data paths and extensions are rejected. The helper starts from the update staging folder and acknowledges readiness before ConBlox closes. It waits for the original process to exit, backs up files, replaces release files and restarts ConBlox. A failed replacement restores the changed files. Backups and staging files remain under `%LOCALAPPDATA%\ConBlox\Updates`.
+
+Run `ConBlox.exe --update-test` for isolated update tests. Add `--helper` to verify helper startup and its wait for the parent; the helper is cancelled before replacing the app. Add `--online` to read and download the latest release, using an existing GitHub login only if anonymous access is unavailable, verify it in a temporary folder, and remove that test data. The online test does not install or run the downloaded release.
 
 ## Build and test
 

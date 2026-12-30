@@ -4,7 +4,7 @@
 
 A Windows overlay for Roblox. Check friends, keep notes for a game, open a browser or pin performance stats without leaving the game.
 
-Current version: **0.6.2**, Windows x64.
+Current version: **0.7.0**, Windows x64.
 
 ![Friends widget with sample data](docs/screenshots/friends.png)
 
@@ -25,6 +25,14 @@ When a friend goes online or starts a game, a small ConBlox window appears above
 ![Notification preview](docs/screenshots/notification.png)
 
 Presence refreshes every 30 seconds while notifications are enabled or the Friends widget is visible/pinned; the full friends list refreshes every five minutes. Friend notifications last 5.5 seconds and queue when several arrive together. The first snapshot after connecting stays quiet. Activity details depend on Roblox privacy settings and API availability.
+
+## Updates
+
+ConBlox checks GitHub releases at startup and every six hours. When a newer version is available, a notification appears and **Overlay → Updates** offers **Download & restart**. Updates is also available from the tray menu.
+
+The ConBlox repository is public, so updates work without a GitHub login. For private repositories, enable **Use saved GitHub sign-in for private releases**. It uses an existing Git / Git Credential Manager login without opening sign-in prompts or storing a token. This option is off by default. Missing access, an unavailable repository or a network failure skips the check without a popup error.
+
+Download and installation start after you click the button. ConBlox verifies the archive SHA-256 and application version, saves notes and restarts through a separate installer. Previous files are backed up under `%LOCALAPPDATA%\ConBlox\Updates` and restored if file replacement fails. Preferences and notes in the data folder stay in place.
 
 ## Other tools
 
@@ -54,9 +62,12 @@ dotnet publish ConBlox.csproj -c Release -r win-x64 --no-restore --self-containe
 ```powershell
 .\dist\ConBlox\ConBlox.exe --data-test
 .\dist\ConBlox\ConBlox.exe --test
+.\dist\ConBlox\ConBlox.exe --update-test
 ```
 
 `--data-test` checks the API cache, subscriptions, request coalescing, scheduling, presence changes and a synthetic Windows-protected session. `--test` checks the interface in a temporary profile. Add `--online` for public Roblox API and WebView2 checks.
+
+`--update-test` covers release access, checksums, archive paths, installation and rollback. Add `--helper` to test the separate installer startup without replacing the app.
 
 The [full guide](docs/guide.en.md#build-and-test) also describes the optional Player session checks. The shared API layer is in [ApiData.cs](ApiData.cs).
 

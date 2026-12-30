@@ -64,6 +64,7 @@ partial class Shell : Window
         menu.Items.Add("Open overlay", null, (_, _) => Restore());
         menu.Items.Add("Roblox settings", null, (_, _) => { Restore(); Select(pages[^2]); });
         menu.Items.Add("Overlay settings", null, (_, _) => { Restore(); Select(pages[^1]); });
+        updatesMenu = (System.Windows.Forms.ToolStripMenuItem)menu.Items.Add("Updates…", null, (_, _) => ShowUpdates());
         menu.Items.Add("Quit", null, (_, _) => ExitApp()); tray.ContextMenuStrip = menu;
         Closing += (_, e) => { if (!quitting) { e.Cancel = true; Collapse(); } };
         SourceInitialized += (_, _) => { var handle = Native.Handle(this); Native.SetWindowLongW(handle, -20, (Native.GetWindowLongW(handle, -20) | 0x80) & ~0x40000); HwndSource.FromHwnd(handle)!.AddHook(Hook); if (!testing) Bind(); };
@@ -91,7 +92,7 @@ partial class Shell : Window
         ApiData.Schedule("account", TimeSpan.FromSeconds(30), () => allowSync && usePlayerSession && signedId == 0 && !connecting, ConnectAccount);
         ApiData.Schedule("badges", TimeSpan.FromMinutes(5), () => universe > 0 && (pages[2].Pinned || pages[2].View.IsVisible), () => syncAwards?.Invoke());
         ApiData.Schedule("game", TimeSpan.FromMinutes(1), () => place > 0 && (pid != 0 || pages[0].Pinned || pages[0].View.IsVisible), RefreshGame);
-        Timer(80, Poll); Timer(1000, Second); Timer(250, RefreshHudText); StartAccount();
+        Timer(80, Poll); Timer(1000, Second); Timer(250, RefreshHudText); StartAccount(); StartUpdates();
     }
     void CreatePanel(Pane p)
     {
@@ -225,7 +226,7 @@ partial class Shell : Window
     }
     public void ExitApp()
     {
-        SaveSession(); if (designing) FinishHud(true); quitting = true; toastCancellation?.Cancel(); notificationQueue.Clear(); notificationWindow.Close(); ResetAccount(); playerSession.Dispose(); gameSubscription?.Dispose(); SaveNotes(); metrics.Dispose(); accountView.Dispose(); tray.Dispose(); foreach (var v in tabs) v.Dispose(); Application.Current.Shutdown();
+        SaveSession(); if (designing) FinishHud(true); quitting = true; updateCancellation.Cancel(); githubUpdates.Dispose(); toastCancellation?.Cancel(); notificationQueue.Clear(); notificationWindow.Close(); ResetAccount(); playerSession.Dispose(); gameSubscription?.Dispose(); SaveNotes(); metrics.Dispose(); accountView.Dispose(); tray.Dispose(); foreach (var v in tabs) v.Dispose(); Application.Current.Shutdown();
     }
     bool? lastEditing;
     nint editingTarget;

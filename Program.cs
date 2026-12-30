@@ -180,6 +180,7 @@ partial class Shell
         var settingsTabs = (WrapPanel)((DockPanel)pages[^1].View).Children[0];
         ((Button)settingsTabs.Children[1]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Preview("header"); ((Button)settingsTabs.Children[3]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await Preview("bindings");
+        ((Button)settingsTabs.Children[5]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await Preview("updates");
         Check(Get("headline0") == "{game}", "saved header");
         wallpaper.Source = null; LoadPicture(wallPath, false); Check(wallpaper.Source != null, "reload wallpaper");
         pages[^1].Open = false;
@@ -192,10 +193,16 @@ partial class Shell
 }
 class Program
 {
-    public static string Version => typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.6.1";
+    public static string Version => typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.7.0";
     [STAThread]
     static int Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--apply-update") return UpdateInstaller.RunHelper(args[1]).GetAwaiter().GetResult();
+        if (args.Contains("--update-test"))
+        {
+            try { UpdateTests.Run(args.Contains("--online"), args.Contains("--helper")).GetAwaiter().GetResult(); File.WriteAllText("update-test.log", "OK: versions, access, redirects, checksums, archive paths, install and rollback."); return 0; }
+            catch (Exception e) { File.WriteAllText("update-test.log", "FAILED: " + e.GetType().Name + ": " + e.Message); return 1; }
+        }
         if (args.Contains("--data-test") || args.Contains("--check-player-session"))
         {
             bool dataTest = args.Contains("--data-test");
@@ -232,6 +239,7 @@ class Program
             bool ran = false; if (test) shell.Loaded += async (_, _) => { if (ran) return; ran = true; try { await shell.Smoke(); File.WriteAllText("test.log", "OK"); } catch (Exception e) { File.WriteAllText("test.log", e.ToString()); } finally { shell.ExitApp(); } };
             app.MainWindow = shell; shell.StartOverlay();
             if (!test && args.Contains("--connect-player")) shell.Restore();
+            if (!test && args.Contains("--updated")) shell.Restore();
             if (test) shell.Show();
             return app.Run();
         }

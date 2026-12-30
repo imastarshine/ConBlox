@@ -35,6 +35,7 @@ partial class Shell
         Add("Reset speedrun", ResetRun);
         Add("Edit HUD", () => OpenHud(null));
         Add("Notifications", () => { if (!editing) Restore(); ShowInbox(); });
+        Add("Updates", ShowUpdates);
         Add("Command palette", () => { if (!editing) Restore(); Palette(); });
         Add("Reopen closed tab", () => { if (!editing) Restore(); Reopen(); });
         Add("Copy Place ID", () => { if (place > 0) Clipboard.SetText(place.ToString()); });
@@ -254,7 +255,7 @@ partial class Shell
     void ShowInbox()
     {
         var list = Col(); foreach (var m in messages) list.Children.Add(T(m)); if (messages.Count == 0) list.Children.Add(T("No notifications", 14, Dim));
-        var settings = Row(); foreach (var kind in new[] { "Timer", "Game", "Speedrun", "Badges", "Friends" }) settings.Children.Add(Check(kind, Read("notify:" + kind, true), v => Save("notify:" + kind, v)));
+        var settings = Row(); foreach (var kind in new[] { "Timer", "Game", "Speedrun", "Badges", "Friends", "Updates" }) settings.Children.Add(Check(kind, Read("notify:" + kind, true), v => Save("notify:" + kind, v)));
         var corner = new ComboBox { ItemsSource = notificationCorners, SelectedIndex = Math.Max(0, Array.IndexOf(notificationCorners, Read("notificationCorner", "Bottom right"))), Width = 145, Margin = new(8, 3, 0, 3) };
         corner.SelectionChanged += (_, _) => { Save("notificationCorner", notificationCorners[corner.SelectedIndex]); PositionNotification(); };
         ShowPopup("Notifications", Col(settings, Row(T("Popup position", 12, Dim), corner), Rule(), new ScrollViewer { Content = list, MaxHeight = 340 }, Btn("Clear", () => { messages.Clear(); notificationQueue.Clear(); toastCancellation?.Cancel(); ClosePopup(); })), 540);
