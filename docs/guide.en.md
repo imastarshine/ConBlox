@@ -1,6 +1,39 @@
-# ConBlox 0.7.2 for Windows x64
+# ConBlox 0.8.0 for Windows x64
 
 Extract the entire ZIP and run **ConBlox.exe**. The app lives in the notification area. It requires .NET 10 Desktop Runtime for Windows x64 and Microsoft Edge WebView2 Runtime.
+
+## Windows music
+
+Open the music note on the toolbar. ConBlox follows the current session selected by Windows. The source label identifies the player, which may be a browser. Hover for its application ID. Artwork, artist, timeline and available transport buttons depend on the session. A player that only outputs audio and does not share Windows media metadata cannot be identified here.
+
+Click the keyboard icon to open **Overlay → Keybinds** filtered to Music. Previous track, Play / pause, Next track and Open Music start unassigned. Set **Game only** as needed. Use these keys with the overlay closed. The pinned HUD passes clicks through to the game.
+
+Pin **Music** to show the cover with the track. Edit the HUD to select Compact or Full or use `{song}`, `{artist}`, `{source}` and `{playback}` in any text widget. Very small widgets hide the cover to leave space for text. ConBlox reads the current session while needed and keeps no playback history or artwork files.
+
+## Game guides
+
+Open the book icon or **Game → Guides**. Select the Bee Swarm Simulator sample and click **Customize** to save an editable copy. **+ New** starts a blank guide. Add a title and optional Place ID, then add, reorder and remove blocks. Use **Preview** before saving. Changing games during editing leaves the draft in the editor. Save before quitting.
+
+When a game changes, a guide for its Place ID or root Place ID takes priority over a general guide unless you previously selected another applicable guide for that place. The selector also lets you browse other games. Check off tasks as you go, or reset the list with the circular arrow. Pin the **Game guides** window for an in-game summary. The `{guide}` field shows the title and `{tip}` shows the next task or first tip. Click a tip's own pin to keep it on screen. Click again to resume automatic selection.
+
+**Export** saves a portable JSON document, including the original bytes and metadata of any pictures. **Import** opens a new draft for review. Each saved page has its own local progress, excluded from exports. ConBlox stores guides with preferences in the local database. No scripts or external image locations are evaluated.
+
+Save UTF-8 JSON with a `.conblox.json` extension to author a guide outside the app. A Place ID of 0 matches all games. The following file is a minimal example.
+
+```json
+{
+  "version": 1,
+  "title": "Field notes",
+  "placeId": 1537690962,
+  "blocks": [
+    { "kind": "heading", "text": "Before leaving the hive" },
+    { "kind": "task", "text": "Review active quests." },
+    { "kind": "tip", "text": "Look for quests that share a field." }
+  ]
+}
+```
+
+The fourth block kind, `image`, takes a `text` caption (an empty string is allowed) and `image` containing base64 PNG or JPEG bytes. See the [complete illustrated file](bss.conblox.json) or [Russian example](bss.ru.conblox.json). Use 1–40 blocks, up to 80 characters for the title and 2,000 per block. Limits are 4 pictures, 3 MiB per picture, 6 MiB combined, 8,192 pixels per edge, 24 megapixels per picture and 9 MiB per guide.
 
 ## Browser
 
@@ -104,11 +137,14 @@ Additional checks:
 
 ~~~powershell
 ConBlox.exe --data-test
+ConBlox.exe --media-test
 ConBlox.exe --check-player-session
 ~~~
 
 `--data-test` checks cache coalescing, TTL, invalidation of pending replies, subscriptions, scheduling, friend transitions, pagination and a synthetic Windows-protected session fixture. `--check-player-session` performs a read-only authenticated identity/friends/presence check using the Player session. Reports are `data-test.log` and `session-check.log`; the session report contains only success/failure and counts.
 
 Add `--player-online` to `--test --online` to verify that an isolated WebView2 profile authenticates as the same Player account, with a Secure/HttpOnly session cookie. The imported cookie is removed after this test.
+
+`--test` uses synthetic transport commands and metadata. `--media-test` is a read-only check of the actual Windows media manager. It logs field availability in `media-test.log`, without logging titles or source names or sending commands.
 
 `ConBlox.exe --connect-player` enables Player sync and opens the overlay. The app version is shown in Profile, the window title and the tray tooltip.

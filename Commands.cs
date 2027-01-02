@@ -33,6 +33,9 @@ partial class Shell
         Add("Translate screen area", () => Capture(), 119);
         Add("Start / split", Split, 120); Add("Pause / resume run", PauseRun, 121);
         Add("Reset speedrun", ResetRun);
+        Add("Music · Previous track", () => _ = MusicCommand(MediaKey.Previous));
+        Add("Music · Play / pause", () => _ = MusicCommand(MediaKey.PlayPause));
+        Add("Music · Next track", () => _ = MusicCommand(MediaKey.Next));
         Add("Edit HUD", () => OpenHud(null));
         Add("Notifications", () => { if (!editing) Restore(); ShowInbox(); });
         Add("Updates", ShowUpdates);
@@ -89,10 +92,11 @@ partial class Shell
         if (!testing && b.Key != 0 && !c.Registered && (!c.GameOnly || gameFocus)) { c.Binding = old; Bind(); keyStatus.Text = "Windows could not register that shortcut."; return; }
         Save("bind:" + c.Name, b); DescribeKeys();
     }
+    readonly TextBox shortcutFilter = Box("", 170, "Filter shortcuts");
     FrameworkElement KeySettings()
     {
         keyStatus.SetBinding(VisibilityProperty, new System.Windows.Data.Binding("Text.Length") { Source = keyStatus, Converter = new NonEmpty() }); bindingRows.Margin = new(0, 0, 10, 0);
-        var filter = Box("", 170, "Filter shortcuts"); filter.TextChanged += (_, _) => { foreach (FrameworkElement r in bindingRows.Children) r.Visibility = r.Tag.ToString()!.Contains(filter.Text, StringComparison.OrdinalIgnoreCase) ? Visibility.Visible : Visibility.Collapsed; };
+        var filter = shortcutFilter; filter.TextChanged += (_, _) => { foreach (FrameworkElement r in bindingRows.Children) r.Visibility = r.Tag.ToString()!.Contains(filter.Text, StringComparison.OrdinalIgnoreCase) ? Visibility.Visible : Visibility.Collapsed; };
         return Col(Row(T("Search"), filter, Btn("Reset all", () => { listening = null; foreach (var c in commands) { c.Binding = c.Default; Save("bind:" + c.Name, c.Binding); } Bind(); })),
         keyStatus, Lanes((T("Action", 12, Dim), 0), (T("Shortcut", 12, Dim), 190), (T("Game only", 12, Dim), 80)), bindingRows);
     }
@@ -101,7 +105,8 @@ partial class Shell
         if (msg != 0x312 || w < 1 || w > commands.Count || listening != null) return 0;
         var cmd = commands[(int)w - 1]; handled = true; if (!cmd.GameOnly || HasGameFocus()) cmd.Run(); return 0;
     }
-    void ShellKeys(object sender, KeyEventArgs e)
+    void ShellKeys(object sender, KeyEventArgs e) => DispatchKeys(e, Keyboard.Modifiers, Keyboard.FocusedElement);
+    void DispatchKeys(KeyEventArgs e, ModifierKeys modifiers, IInputElement? focus)
     {
         var k = e.Key == Key.System ? e.SystemKey : e.Key;
         if (listening != null)
@@ -110,7 +115,7 @@ partial class Shell
             if (k == Key.Escape) { listening = null; keyStatus.Text = ""; Bind(); return; }
             if (k is Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LeftCtrl or Key.RightCtrl or Key.LWin or Key.RWin) return;
             int vk = KeyInterop.VirtualKeyFromKey(k);
-            uint mod = (uint)Keyboard.Modifiers;
+            uint mod = (uint)modifiers;
             if (k == Key.Back) { Assign(listening, new(0, 0)); return; }
             if (mod == 0 && (vk < 112 || vk > 135) || k == Key.K && mod == 2) { keyStatus.Text = "Use a modifier or F1–F24. Ctrl+K opens commands."; return; }
             Assign(listening, new(mod, vk)); return;
@@ -122,22 +127,22 @@ partial class Shell
             if (popup.IsVisible) { if (ApplyProperties()) ClosePopup(); } else if (cleanPreview) { cleanPreview = false; SyncHud(); } else if (designing) FinishHud(false); else Collapse();
             return;
         }
-        if (k == Key.K && Keyboard.Modifiers == ModifierKeys.Control) { e.Handled = true; Palette(); return; }
+        if (k == Key.K && modifiers == ModifierKeys.Control) { e.Handled = true; Palette(); return; }
         if (popup.IsVisible) return;
         if (designing)
         {
-            if (k == Key.Delete && Keyboard.Modifiers == ModifierKeys.None && selected is { } removed && Keyboard.FocusedElement is not System.Windows.Controls.Primitives.TextBoxBase)
+            if (k == Key.Delete && modifiers == ModifierKeys.None && selected is { } removed && focus is not System.Windows.Controls.Primitives.TextBoxBase)
             { RemoveHudTile(removed); e.Handled = true; return; }
-            if (Keyboard.Modifiers == ModifierKeys.Control && k is Key.Z or Key.Y) { UndoHud(k == Key.Y); e.Handled = true; }
+            if (modifiers == ModifierKeys.Control && k is Key.Z or Key.Y) { UndoHud(k == Key.Y); e.Handled = true; }
             if (selected is { } t && !t.Spec.Locked && k is Key.Left or Key.Right or Key.Up or Key.Down)
             {
-                e.Handled = true; StoreUndo(); int d = Keyboard.Modifiers == ModifierKeys.Shift ? 10 : 1;
+                e.Handled = true; StoreUndo(); int d = modifiers == ModifierKeys.Shift ? 10 : 1;
                 Position(t, Canvas.GetLeft(t.Host) + (k == Key.Left ? -d : k == Key.Right ? d : 0), Canvas.GetTop(t.Host) + (k == Key.Up ? -d : k == Key.Down ? d : 0), t.Host.Width, t.Host.Height, false);
             }
             return;
         }
-        if (pages[5].Frame.IsVisible && Panel.GetZIndex(pages[5].Frame) == z && k == Key.T && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { Reopen(); e.Handled = true; return; }
-        if (pages[5].Frame.IsVisible && Panel.GetZIndex(pages[5].Frame) == z && Keyboard.Modifiers == ModifierKeys.Control)
+        if (pages[5].Frame.IsVisible && Panel.GetZIndex(pages[5].Frame) == z && k == Key.T && modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { Reopen(); e.Handled = true; return; }
+        if (pages[5].Frame.IsVisible && Panel.GetZIndex(pages[5].Frame) == z && modifiers == ModifierKeys.Control)
         {
             if (k == Key.L) { urlBox.Focus(); urlBox.SelectAll(); }
             else if (k == Key.W && tab != null) CloseTab(tab);

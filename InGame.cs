@@ -81,12 +81,15 @@ partial class Shell
             new(.5,.8,510,80,"{translation}",16,6),
             new(.99,.01,285,48,"{run}\n{split}   {delta}",16,4),
             new(.99,.33,260,72,"{timer}"),
-            new(.99,.25,270,28,"Friends  {friends}   {onlineFriends} online")
+            new(.99,.25,270,28,"Friends  {friends}   {onlineFriends} online"),
+            new(.01,.34,342,112,"{guide}\n{tip}",15,9,Mono:false),
+            new(.01,.85,332,80,"{song}\n{artist}\n{source}  ·  {playback}",14,8,Mono:false)
         };
         for (int i = 0; i < defaults.Length; i++)
         {
             var t = new Tile(pages[i], defaults[i]); tiles.Add(t); hudLayer.Children.Add(t.Host);
             if (i != 5) t.Face.Child = i == 4 ? Top(t.Line, t.Label, Dock.Bottom) : t.Label;
+            if (i == MusicIndex) BuildMusicHud(t);
             t.Host.Children.Add(t.Face); t.Host.Children.Add(t.Outline); t.Host.Children.Add(t.Handles);
             var move = new Thumb { Background = Brushes.Transparent, Opacity = 0, Cursor = Cursors.SizeAll }; t.Handles.Children.Add(move);
             t.Handles.PreviewMouseDown += (_, _) => Pick(t);
@@ -175,7 +178,8 @@ partial class Shell
         t.Label.TextAlignment = s.Alignment == "Right" ? TextAlignment.Right : s.Alignment == "Center" ? TextAlignment.Center : TextAlignment.Left;
         t.Label.Foreground = B(s.Color); t.Label.FontSize = s.Font; t.Label.FontFamily = s.Typeface != "" ? new(s.Typeface) : s.Mono ? new("Cascadia Mono, Consolas") : FontFamily;
         t.Label.Effect = s.Shadow ? new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 3, ShadowDepth = 1 } : null;
-        t.Label.TextWrapping = t.Page == pages[6] || t.Page == pages[7] ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        t.Label.TextWrapping = t.Page == pages[6] || t.Page == pages[7] || t.Page == pages[GuidesIndex] ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        if (t.Page == pages[MusicIndex]) SizeMusicCover(t);
     }
     void LayoutHud() { foreach (var t in tiles) PlaceTile(t); }
     string HudKey(Tile t, long id) => $"tile:{id}:{t.Page.Name}";
@@ -262,10 +266,11 @@ partial class Shell
             .Replace("{remaining}", remaining).Replace("{onlineFriends}", onlineFriends).Replace("{servers}", servers.Count.ToString()).Replace("{timer}", timerSummary());
         if (result.Contains("{translation}")) result = result.Replace("{translation}", translated.Text);
         if (result.Contains("{note}")) result = result.Replace("{note}", new TextRange(note.Document.ContentStart, note.Document.ContentEnd).Text.TrimEnd());
-        return result;
+        return LiveFields(result);
     }
     void RefreshHudText()
     {
+        if (!testing) SyncMusic();
         foreach (var t in tiles) if (t.Page.Pinned || designing)
         {
             t.Label.Text = TileText(t.Spec.Text);

@@ -4,7 +4,7 @@
 
 A Windows overlay for Roblox. Check friends, keep notes for a game, open a browser or pin performance stats without leaving the game.
 
-Current version: **0.7.2**, Windows x64.
+Current source version is **0.8.0** for Windows x64.
 
 ![Friends widget with sample data](docs/screenshots/friends.png)
 
@@ -13,6 +13,14 @@ Current version: **0.7.2**, Windows x64.
 Download the ZIP from [Releases](https://github.com/imastarshine/ConBlox/releases), extract the whole folder and run `ConBlox.exe`. Keep its DLLs and `tools` folder beside it.
 
 You need the .NET 10 Desktop Runtime for Windows x64 and Microsoft Edge WebView2 Runtime. ConBlox stays in the notification area. Press **Ctrl + Shift + Space** to open or dismiss the overlay. Double-click the tray icon to preview it without Roblox running.
+
+## Music and game guides
+
+![Bee Swarm guide and Windows player with sample metadata](docs/screenshots/guides-music.png)
+
+**Music** follows the current Windows media session. It shows the source, track, artist, artwork and timeline when available. Use the previous, play/pause and next buttons or click the keyboard icon to assign in-game shortcuts. Pin the player to display its cover and text in the click-through HUD. Support depends on the media app.
+
+Open **Game guides** to customize the built-in Bee Swarm Simulator example, import a file or build a page with headings, tips, checklist tasks and images. Enter a Place ID to match a game, or leave it blank for a general guide. **Export** bundles the page and original images in a single `.conblox.json` file. Checklist progress stays local. See the [guide format and HUD fields](docs/guide.en.md#game-guides).
 
 ## Friends and notifications
 
@@ -74,6 +82,7 @@ dotnet publish ConBlox.csproj -c Release -r win-x64 --no-restore --self-containe
 ```powershell
 .\dist\ConBlox\ConBlox.exe --data-test
 .\dist\ConBlox\ConBlox.exe --test
+.\dist\ConBlox\ConBlox.exe --media-test
 .\dist\ConBlox\ConBlox.exe --update-test
 ```
 
@@ -81,6 +90,6 @@ dotnet publish ConBlox.csproj -c Release -r win-x64 --no-restore --self-containe
 
 `--update-test` covers release access, checksums, archive paths, installation and rollback. Add `--helper` to test the separate installer startup without replacing the app.
 
-The [full guide](docs/guide.en.md#build-and-test) also describes the optional Player session checks. The shared API layer is in [ApiData.cs](ApiData.cs).
+The [full guide](docs/guide.en.md#build-and-test) also describes the optional Player session checks. The shared API layer is in `ApiData.cs` at the repository root.
 
 ConBlox includes [Intel PresentMon 2.6.1](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1) with its [license](tools/PresentMon.LICENSE.txt).

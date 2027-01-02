@@ -19,6 +19,7 @@ partial class Shell
         TestTimerHud();
         TestBrowserHudProperties();
         TestHudRemoval();
+        await TestGuidesAndMusic(Preview);
         Check(WindowStyle == WindowStyle.None && !ShowInTaskbar && AllowsTransparency, "overlay shell");
         Check(veil.Background is SolidColorBrush shade && shade.Color.A is > 0 and < 255, "alpha");
         void Check(bool ok, string s) { if (!ok) throw new Exception(s); }
@@ -197,11 +198,24 @@ partial class Shell
 }
 class Program
 {
-    public static string Version => typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.7.2";
+    public static string Version => typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.8.0";
     [STAThread]
     static int Main(string[] args)
     {
         if (args.Length == 2 && args[0] == "--apply-update") return UpdateInstaller.RunHelper(args[1]).GetAwaiter().GetResult();
+        if (args.Contains("--media-test"))
+        {
+            try
+            {
+                using var media = new SystemPlayer();
+                var sample = media.Read().GetAwaiter().GetResult();
+                // Never include source names, track text, or artwork in diagnostics.
+                File.WriteAllText("media-test.log", sample == Track.Empty ? "OK: Windows media manager, no current session." :
+                    $"OK: current Windows session, source={sample.AppId != ""}, title={sample.Title != "Untitled media"}, artist={sample.Artist != ""}, art={sample.Art != null}, previous={sample.Previous}, play/pause={sample.Toggle}, next={sample.Next}.");
+                return 0;
+            }
+            catch (Exception ex) { File.WriteAllText("media-test.log", $"FAILED: {ex.GetType().Name} 0x{ex.HResult:X8}"); return 1; }
+        }
         if (args.Contains("--update-test"))
         {
             try { UpdateTests.Run(args.Contains("--online"), args.Contains("--helper")).GetAwaiter().GetResult(); File.WriteAllText("update-test.log", "OK: versions, access, redirects, checksums, archive paths, install and rollback."); return 0; }
@@ -240,12 +254,21 @@ class Program
             app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Theme.xaml", UriKind.Relative) });
             FollowWindows(); var shell = new Shell(test);
             if (!test) Timer(250, () => { if (reopen.WaitOne(0)) shell.Restore(); });
-            bool ran = false; if (test) shell.Loaded += async (_, _) => { if (ran) return; ran = true; try { await shell.Smoke(); File.WriteAllText("test.log", "OK"); } catch (Exception e) { File.WriteAllText("test.log", e.ToString()); } finally { shell.ExitApp(); } };
+            bool ran = false, failed = false;
+            if (test) shell.Loaded += async (_, _) =>
+            {
+                if (ran) return;
+                ran = true;
+                try { await shell.Smoke(); File.WriteAllText("test.log", "OK"); }
+                catch (Exception e) { failed = true; File.WriteAllText("test.log", e.ToString()); }
+                finally { shell.ExitApp(); }
+            };
             app.MainWindow = shell; shell.StartOverlay();
             if (!test && args.Contains("--connect-player")) shell.Restore();
             if (!test && args.Contains("--updated")) shell.Restore();
             if (test) shell.Show();
-            return app.Run();
+            int result = app.Run();
+            return failed ? 1 : result;
         }
         catch (Exception e) { if (test) File.WriteAllText("test.log", e.ToString()); else MessageBox.Show(e.Message, "ConBlox"); return 1; }
     }

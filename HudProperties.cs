@@ -86,7 +86,7 @@ partial class Shell
         }
         foreach (var box in new[] { template, x, y, w, h, font, pad, color, fill }) box.TextChanged += (_, _) => Update();
         var fields = new ContextMenu();
-        foreach (var token in "fps ms low cpu gpu ram vram game online rating name time place clock friends onlineFriends badges remaining servers run split delta timer translation note".Split(' '))
+        foreach (var token in "fps ms low cpu gpu ram vram game online rating name time place clock friends onlineFriends badges remaining servers run split delta timer translation note guide tip song artist source playback".Split(' '))
         {
             var item = new MenuItem { Header = token }; item.Click += (_, _) => { template.SelectedText = "{" + token + "}"; template.CaretIndex = template.SelectionStart + template.SelectionLength; template.Focus(); }; fields.Items.Add(item);
         }
@@ -94,10 +94,16 @@ partial class Shell
         {
             if (!Update()) return;
             var copy = new TextBlock { Text = t.Label.Text, FontSize = t.Spec.Font, FontFamily = t.Label.FontFamily }; copy.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            w.Text = Math.Max(36, Math.Ceiling(copy.DesiredSize.Width) + 2 * t.Spec.Pad + 8).ToString();
             h.Text = Math.Max(16, Math.Ceiling(copy.DesiredSize.Height) + 2 * t.Spec.Pad + 2 + (t.Spec.Plot ? 30 : 0)).ToString();
+            var coverWidth = t.Page == pages[MusicIndex] && hudCover.Visibility == Visibility.Visible ? hudCover.Width + 10 : 0;
+            w.Text = Math.Max(36, Math.Ceiling(copy.DesiredSize.Width + coverWidth) + 2 * t.Spec.Pad + 8).ToString();
         }
         var buttons = Row(Btn("Insert field", () => fields.IsOpen = true), Btn("Fit text", Fit));
+        if (t.Page == pages[MusicIndex])
+        {
+            buttons.Children.Add(Btn("Compact", () => { template.Text = "{song}\n{artist} · {source}"; w.Text = "310"; h.Text = "60"; }));
+            buttons.Children.Add(Btn("Full", () => { template.Text = t.Default.Text; w.Text = "332"; h.Text = "80"; }));
+        }
         if (t.Page == pages[4])
         {
             void Preset(string text, int width, int height) { template.Text = text; w.Text = width.ToString(); h.Text = (height + (t.Spec.Plot ? 30 : 0)).ToString(); }

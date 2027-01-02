@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>0.7.2</Version>
+    <Version>0.8.0</Version>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable><PlatformTarget>x64</PlatformTarget>
@@ -9,6 +9,9 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);release/**;dist/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup><Content Include="tools/**" CopyToOutputDirectory="PreserveNewest"/>
+    <EmbeddedResource Include="docs/bss.conblox.json" LogicalName="BeeSwarmGuide" />
+    <None Update="docs/**;README.md;README.en.md;CHANGELOG.md" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="docs/bss.ru.conblox.json" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.10" />
     <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" Version="2.1.11" />

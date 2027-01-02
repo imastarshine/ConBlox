@@ -20,11 +20,17 @@ partial class Shell
             UndoHud(false); Check(browser.Page.Pinned && selected == browser && browser.Spec.Url.EndsWith("/keep"), "properties removal undo lost saved page");
             var edit = browser.Host.ContextMenu!.Items.OfType<MenuItem>().First(item => Equals(item.Header, "Edit…"));
             edit.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Check(propertiesTarget == browser && HudTestUrl() != null, "context Edit did not open settings");
-            var deleteInField = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(this)!, 0, Key.Delete) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
-            HudTestUrl().Focus(); ShellKeys(this, deleteInField); Check(browser.Page.Pinned, "Delete inside properties removed widget");
-            HudTestClick(popup, "Cancel"); Pick(browser); browser.Host.Focus();
-            var delete = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(this)!, 0, Key.Delete) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
-            ShellKeys(this, delete); Check(delete.Handled && !browser.Page.Pinned, "Delete shortcut did not remove selected widget");
+            bool Delete(IInputElement focus, ModifierKeys modifiers = ModifierKeys.None)
+            {
+                var keyEvent = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(this)!, 0, Key.Delete) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                DispatchKeys(keyEvent, modifiers, focus);
+                return keyEvent.Handled;
+            }
+            Check(!Delete(HudTestUrl()) && browser.Page.Pinned, "Delete inside properties removed widget");
+            HudTestClick(popup, "Cancel"); Pick(browser);
+            Check(!Delete(new TextBox()) && browser.Page.Pinned, "Delete in text field removed widget");
+            Check(!Delete(browser.Host, ModifierKeys.Shift) && browser.Page.Pinned, "Shift+Delete removed widget");
+            Check(Delete(browser.Host) && !browser.Page.Pinned, "Delete shortcut did not remove selected widget");
             FinishHud(false); Check(browser.Page.Pinned && browser.Spec.Url.EndsWith("/keep"), "HUD Cancel did not restore removal");
             OpenHud(browser.Page);
             var remove = browser.Host.ContextMenu!.Items.OfType<MenuItem>().First(item => Equals(item.Header, "Remove from HUD"));

@@ -62,6 +62,7 @@ partial class Shell
         }
         Period(60);
         var quick = Row(Btn("Find a server", () => Select(pages[1]), true), Btn("Badges", () => Select(pages[2])), Btn("Rolimon’s ↗", () => { if (root > 0) Web("https://www.rolimons.com/game/" + root); }), Symbol("\uE72C", "Refresh", RefreshGame));
+        quick.Children.Insert(2, Btn("Guides", () => Select(pages[GuidesIndex])));
         overviewInfo.Children.Add(activeHero); overviewInfo.Children.Add(EditOnly(quick)); overviewInfo.Children.Add(Pad(stats, 6));
         var chartTitle = T("Players online", 17, Ink, true);
         var plotTop = Top(ranges, chartTitle, Dock.Right);
@@ -116,7 +117,7 @@ partial class Shell
         if (p == place && p != 0 && universe != 0 && (u == 0 || universe == u)) { joinTime = seconds; RefreshGame(); return; }
         SaveSession(); generation++; refreshing = false; place = p; root = 0; joinTime = seconds;
         SetUniverse(u); ClearServers(); gameName = gameTitle.Text = p == 0 ? "Choose a game" : "Loading game…"; detail.Text = ""; cover.Source = null; online = rating = "—"; stats.Children.Clear(); plot.Children.Clear(); notice.Text = "";
-        UpdateOverview(); syncContext?.Invoke(); if (p != 0) RefreshGame();
+        MatchGuide(); UpdateOverview(); syncContext?.Invoke(); if (p != 0) RefreshGame();
     }
     void SetUniverse(long u)
     {
@@ -137,7 +138,7 @@ partial class Shell
             if (universe == 0) { var id = await Api.Universe(place); if (gen != generation) return; if (id == 0) throw new Exception("Place ID not found"); SetUniverse(id); syncContext?.Invoke(); }
             var j = await Api.Game(universe); if (gen != generation) return;
             if (j.N("id") == 0) throw new Exception("Game unavailable");
-            root = j.N("rootPlaceId"); gameName = gameTitle.Text = j.S("name"); online = j.N("playing").ToString("N0");
+            root = j.N("rootPlaceId"); MatchGuide(); gameName = gameTitle.Text = j.S("name"); online = j.N("playing").ToString("N0");
             Sample(universe, j.N("playing")); Chart();
             sub.Text = j.GetProperty("creator").S("name"); placeLabel.Text = "Place ID   " + place; detail.Text = $"Universe {universe}        Created {j.S("created").Split('T')[0]}        Updated {j.S("updated").Split('T')[0]}\n\n{j.S("description")}";
             stats.Children.Clear();

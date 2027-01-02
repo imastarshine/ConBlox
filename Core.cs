@@ -45,6 +45,7 @@ static class Store
     static void Run(string sql, params object[] args) { using var c = Cmd(sql, args); c.ExecuteNonQuery(); }
     public static string Get(string k, string fallback = "") { using var c = Cmd("select v from prefs where k=@p0", k); return c.ExecuteScalar() as string ?? fallback; }
     public static void Put(string k, string v) => Run("insert or replace into prefs values(@p0,@p1)", k, v);
+    public static void Forget(string k) => Run("delete from prefs where k=@p0", k);
     public static T Read<T>(string k, T fallback) { try { return JsonSerializer.Deserialize<T>(Get(k)) ?? fallback; } catch { return fallback; } }
     public static void Save<T>(string k, T v) => Put(k, JsonSerializer.Serialize(v));
     public static long Minute => DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60;

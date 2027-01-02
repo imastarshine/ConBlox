@@ -55,7 +55,9 @@ partial class Shell : Window
         }
         Add("Game", "\uE7FC", Overview()); Add("Servers", "\uE968", Servers()); Add("Badges", "\uE735", Rewards()); Add("Profile", "\uE77B", Profile());
         Add("Performance", "\uE9D9", MonitorPage()); Add("Browser", "\uE774", BrowserPage()); Add("Notes", "\uE70B", Notes());
-        Add("Translator", "\uE8C1", TranslatePage()); Add("Speedrun", "\uE916", RunPage()); Add("Timers", "\uE823", TimersPage()); Add("Friends", "\uE716", FriendsPage()); Add("Roblox settings", "\uE90F", Editor()); Add("Overlay", "\uE713", Settings());
+        Add("Translator", "\uE8C1", TranslatePage()); Add("Speedrun", "\uE916", RunPage()); Add("Timers", "\uE823", TimersPage()); Add("Friends", "\uE716", FriendsPage());
+        Add("Game guides", "\uE82D", GuidesPage()); Add("Music", "\uE8D6", MusicPage());
+        Add("Roblox settings", "\uE90F", Editor()); Add("Overlay", "\uE713", Settings());
         BuildHud(); ConfigureDock(); BuildCommands(); SizeChanged += (_, _) => { ArrangePanels(); LayoutHud(); if (propertiesTarget != null) Dispatcher.InvokeAsync(ReserveHudBar); };
         PreviewKeyDown += ShellKeys;
         tray.DoubleClick += (_, _) => Restore();
@@ -98,12 +100,12 @@ partial class Shell : Window
     {
         var close = IconButton("\uE8BB", "Close", () => { p.Open = false; SaveState(p); SyncPins(); });
         p.Pin = IconButton("\uE718", "Pin in game", () => { if (p.Pinned) Toggle(p); else OpenHud(p); });
-        if (pages.Count >= 12) p.Pin.Visibility = Visibility.Collapsed;
+        if (pages.Count > HudCount) p.Pin.Visibility = Visibility.Collapsed;
         var drag = new Thumb { Cursor = Cursors.SizeAll, Opacity = 0 };
         var caption = T(p.Name, 16, Ink, true); caption.Margin = new(12, 0, 0, 0); caption.TextWrapping = TextWrapping.NoWrap; caption.TextTrimming = TextTrimming.CharacterEllipsis;
         var title = new Grid(); title.Children.Add(caption); title.Children.Add(drag);
         var controls = Row(p.Pin, close); controls.Margin = new(0, 0, 4, 0); controls.VerticalAlignment = VerticalAlignment.Center;
-        if (pages.Count <= 11) controls.Children.Insert(0, IconButton("\uE70F", "Edit game HUD", () => { OpenHud(p); HudProperties(tiles[pages.IndexOf(p)]); }));
+        if (pages.Count <= HudCount) controls.Children.Insert(0, IconButton("\uE70F", "Edit game HUD", () => { OpenHud(p); HudProperties(tiles[pages.IndexOf(p)]); }));
         var head = p.Handle = new Border { Height = 38, Child = Top(controls, title, Dock.Right), BorderBrush = B("#20FFFFFF"), BorderThickness = new(0, 0, 0, 1) };
         bool browser = p.Name == "Browser";
         if (browser)
@@ -135,7 +137,8 @@ partial class Shell : Window
         ResizeEdges((Grid)grip, p.Frame, () => !p.Maximized, (x, y, w, h) =>
         {
             p.Pos = p.Pos with { X = x / ActualWidth, Y = y / ActualHeight, W = w, H = h }; ArrangePanel(p);
-        }, () => Save(PosKey(p), p.Pos), browser ? 436 : 265, 142);
+        }, () => Save(PosKey(p), p.Pos), p.Name switch { "Browser" => 436, "Game guides" => 405, "Music" => 306, _ => 265 },
+            p.Name switch { "Game guides" => 286, "Music" => 214, _ => 142 });
         drag.DragCompleted += (_, _) =>
         {
             if (!p.Maximized) { p.Pos = p.Pos with { X = Canvas.GetLeft(p.Frame) / Math.Max(1, ActualWidth), Y = Canvas.GetTop(p.Frame) / Math.Max(1, ActualHeight) }; Save(PosKey(p), p.Pos); }
@@ -155,7 +158,13 @@ partial class Shell : Window
         Canvas.SetTop(p.Frame, p.Maximized ? top : Math.Clamp(h * p.Pos.Y, top, Math.Max(top, h - bottom - height)));
     }
 
-    int Slot(Pane p) => pages.IndexOf(p) switch { 10 => 12, 11 => 10, 12 => 11, var n => n };
+    const int GuidesIndex = 11, MusicIndex = 12, HudCount = MusicIndex + 1;
+    // Persisted slots 10 and 11 belong to the two settings panes in older profiles.
+    int Slot(Pane p) => p.Name switch
+    {
+        "Roblox settings" => 10, "Overlay" => 11, "Friends" => 12,
+        "Game guides" => 13, "Music" => 14, _ => pages.IndexOf(p)
+    };
     string PosKey(Pane p) => $"overlay:{layoutId}:{Slot(p)}";
     void SaveState(Pane p) { Save(PosKey(p) + ":pin", p.Pinned); Save(PosKey(p) + ":open", p.Open); }
     void LoadLayout()
@@ -164,7 +173,7 @@ partial class Shell : Window
         for (int i = 0; i < pages.Count; i++)
         {
             var p = pages[i]; var k = PosKey(p);
-            Layout initial = i switch
+            Layout initial = Slot(p) switch
             {
                 0 => new(.025, .12, 510, 490, .96),
                 3 => new(.22, .14, 558, 432, 1),
@@ -173,13 +182,15 @@ partial class Shell : Window
                 6 => new(.62, .12, 430, 344, .95),
                 8 => new(.67, .14, 370, 400, .95),
                 9 => new(.28, .14, 515, 418, 1),
-                10 => new(.6, .12, 430, 480, 1),
-                11 => new(.2, .11, 814, 606, 1),
-                12 => new(.32, .16, 590, 496, 1),
+                12 => new(.6, .12, 430, 480, 1),
+                10 => new(.2, .11, 814, 606, 1),
+                11 => new(.32, .16, 590, 496, 1),
+                13 => new(.08, .11, 540, 562, 1),
+                14 => new(.6, .14, 428, 258, 1),
                 _ => new(.18, .15, 680, 476, .96)
             };
             p.Pos = Read(k, initial); p.Maximized = false;
-            p.Pinned = p.Nav.Visibility == Visibility.Visible && i <= 10 && Read(k + ":pin", false); p.Open = p.Nav.Visibility == Visibility.Visible && Read(k + ":open", false);
+            p.Pinned = p.Nav.Visibility == Visibility.Visible && i < HudCount && Read(k + ":pin", false); p.Open = p.Nav.Visibility == Visibility.Visible && Read(k + ":open", false);
             if (p.Open) Raise(p);
         }
         LoadHud(); ArrangePanels(); SyncPins();
@@ -227,13 +238,14 @@ partial class Shell : Window
     }
     public void ExitApp()
     {
+        StopMusic();
         SaveSession(); if (designing) FinishHud(true); quitting = true; updateCancellation.Cancel(); githubUpdates.Dispose(); toastCancellation?.Cancel(); notificationQueue.Clear(); notificationWindow.Close(); ResetAccount(); playerSession.Dispose(); gameSubscription?.Dispose(); SaveNotes(); metrics.Dispose(); accountView.Dispose(); tray.Dispose(); foreach (var v in BrowserViews()) v.Dispose(); Application.Current.Shutdown();
     }
     bool? lastEditing;
     nint editingTarget;
     void SyncPins(nint? foreground = null)
     {
-        if (quitting || pages.Count < 13 || Native.Handle(this) == 0) return;
+        if (quitting || pages.Count < HudCount + 2 || Native.Handle(this) == 0) return;
         if (editing && editingTarget != 0 && !applying &&
            (target != editingTarget || !Native.IsWindow(target) || Native.IsIconic(target))) editing = false;
         if (!editing && designing) FinishHud(true); if (!editing) ClosePopup();
